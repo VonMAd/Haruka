@@ -215,6 +215,9 @@ button {
   gap: 10px 14px;
 }
 @media (min-width: 640px) {
+  .header-inner { padding: 10px 20px; }
+}
+@media (min-width: 1024px) {
   .header-inner {
     padding: 0 20px;
     height: 66px;
@@ -264,12 +267,28 @@ button {
   font-size: 12px;
   color: var(--ink-muted);
   margin-top: 1px;
+  line-height: 1.35;
+}
+.brand-tagline,
+.brand-credit { white-space: nowrap; }
+@media (max-width: 559px) {
+  .brand-dot { display: none; }
+  .brand-tagline,
+  .brand-credit { display: block; }
 }
 .header-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+@media (max-width: 1023px) {
+  .header-actions { width: 100%; }
+}
+@media (max-width: 479px) {
+  .header-actions { gap: 6px; justify-content: space-between; }
+  .header-actions .voice-btn > span:not(.voice-dot),
+  .header-actions #theme-label { display: none; }
 }
 
 /* Session XP & Streak Pill */
@@ -2681,7 +2700,7 @@ button {
         <div class="hanko-seal" aria-hidden="true">春</div>
         <div>
           <h1 class="brand-title">Haruka <span class="brand-jp">春香</span></h1>
-          <p class="brand-sub">JLPT N5 &amp; N4 Study Studio &bull; Created by Engr. Von Madjos</p>
+          <p class="brand-sub"><span class="brand-tagline">JLPT N5 &amp; N4 Study Studio</span><span class="brand-dot" aria-hidden="true"> &bull; </span><span class="brand-credit">Created by Engr. Von Madjos</span></p>
         </div>
       </div>
 
@@ -2723,16 +2742,16 @@ button {
           <span class="font-jp">ア</span> Katakana <span id="mob-count-katakana" class="tab-count">86</span>
         </button>
         <button data-tab="kanji" type="button" class="nav-btn mob-tab" style="--tab-accent:var(--aizome);--tab-deep:var(--aizome-deep)">
-          <span class="font-jp">漢</span> Kanji <span id="mob-count-kanji" class="tab-count">0</span>
+          <span class="font-jp">漢</span> Kanji <span id="mob-count-kanji" class="tab-count">560</span>
         </button>
         <button data-tab="grammar" type="button" class="nav-btn mob-tab" style="--tab-accent:var(--matcha);--tab-deep:var(--matcha-deep)">
-          <span class="font-jp">文</span> Grammar <span id="mob-count-grammar" class="tab-count">0</span>
+          <span class="font-jp">文</span> Grammar <span id="mob-count-grammar" class="tab-count">187</span>
         </button>
         <button data-tab="vocabs" type="button" class="nav-btn mob-tab" style="--tab-accent:var(--kitsune);--tab-deep:var(--kitsune-deep)">
-          <span class="font-jp">語</span> Vocabs <span id="mob-count-vocabs" class="tab-count">0</span>
+          <span class="font-jp">語</span> Vocabs <span id="mob-count-vocabs" class="tab-count">1861</span>
         </button>
         <button data-tab="listening" type="button" class="nav-btn mob-tab" style="--tab-accent:var(--sakura);--tab-deep:var(--sakura-deep)">
-          <span class="font-jp">聴</span> Listening <span id="mob-count-listening" class="tab-count">0</span>
+          <span class="font-jp">聴</span> Listening <span id="mob-count-listening" class="tab-count">40</span>
         </button>
       </div>
     </nav>
@@ -2759,7 +2778,7 @@ button {
           </button>
           <button data-tab="kanji" type="button" class="nav-btn side-tab" style="--tab-accent:var(--aizome);--tab-deep:var(--aizome-deep);--tab-soft:var(--aizome-soft);--tab-ink:var(--aizome-ink)">
             <span class="side-tab-left"><span class="side-badge">漢</span><span>Kanji</span></span>
-            <span id="nav-count-kanji" class="side-count">0</span>
+            <span id="nav-count-kanji" class="side-count">560</span>
           </button>
         </div>
       </div>
@@ -2772,15 +2791,15 @@ button {
         <div class="nav-list">
           <button data-tab="grammar" type="button" class="nav-btn side-tab" style="--tab-accent:var(--matcha);--tab-deep:var(--matcha-deep);--tab-soft:var(--matcha-soft);--tab-ink:var(--matcha-ink)">
             <span class="side-tab-left"><span class="side-badge">文</span><span>Grammar</span></span>
-            <span id="nav-count-grammar" class="side-count">0</span>
+            <span id="nav-count-grammar" class="side-count">187</span>
           </button>
           <button data-tab="vocabs" type="button" class="nav-btn side-tab" style="--tab-accent:var(--kitsune);--tab-deep:var(--kitsune-deep);--tab-soft:var(--kitsune-soft);--tab-ink:var(--kitsune-ink)">
             <span class="side-tab-left"><span class="side-badge">語</span><span>Vocabs</span></span>
-            <span id="nav-count-vocabs" class="side-count">0</span>
+            <span id="nav-count-vocabs" class="side-count">1861</span>
           </button>
           <button data-tab="listening" type="button" class="nav-btn side-tab" style="--tab-accent:var(--sakura);--tab-deep:var(--sakura-deep);--tab-soft:var(--sakura-soft);--tab-ink:var(--sakura-ink)">
             <span class="side-tab-left"><span class="side-badge">聴</span><span>Listening</span></span>
-            <span id="nav-count-listening" class="side-count">0</span>
+            <span id="nav-count-listening" class="side-count">40</span>
           </button>
         </div>
       </div>
@@ -3596,6 +3615,37 @@ button {
     'use strict';
 
     // =========================================================================
+    // 0. SAFE STORAGE — browsers with blocked storage (Brave Shields, strict
+    //    cookie settings, private mode, sandboxed previews) throw on any
+    //    localStorage access, which used to abort startup. Falls back to memory.
+    // =========================================================================
+    const SafeStore = (() => {
+      const mem = new Map();
+      let native = null;
+      try {
+        const ls = window.localStorage;
+        const probe = '__haruka_probe__';
+        ls.setItem(probe, '1');
+        ls.removeItem(probe);
+        native = ls;
+      } catch (e) { native = null; }
+      return {
+        getItem(k) {
+          if (native) { try { return native.getItem(k); } catch (e) {} }
+          return mem.has(k) ? mem.get(k) : null;
+        },
+        setItem(k, v) {
+          mem.set(k, String(v));
+          if (native) { try { native.setItem(k, String(v)); } catch (e) {} }
+        },
+        removeItem(k) {
+          mem.delete(k);
+          if (native) { try { native.removeItem(k); } catch (e) {} }
+        }
+      };
+    })();
+
+    // =========================================================================
     // 1. TACTILE SOUND EFFECTS (Native Web Audio API) + THEME + XP REWARDS
     // =========================================================================
     const SoundFX = {
@@ -3675,7 +3725,7 @@ button {
 
       load() {
         try {
-          const raw = localStorage.getItem('haruka_progress_v1');
+          const raw = SafeStore.getItem('haruka_progress_v1');
           if (!raw) return;
           const p = JSON.parse(raw);
           this.xp = Number(p.xp) || 0;
@@ -3694,7 +3744,7 @@ button {
 
       save() {
         try {
-          localStorage.setItem('haruka_progress_v1', JSON.stringify({
+          SafeStore.setItem('haruka_progress_v1', JSON.stringify({
             xp: this.xp,
             streak: this.streak,
             bestStreak: this.bestStreak,
@@ -3805,7 +3855,7 @@ button {
     function applyTheme(theme) {
       const next = theme === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('haruka_theme', next); } catch (e) {}
+      try { SafeStore.setItem('haruka_theme', next); } catch (e) {}
       const ico = document.getElementById('theme-ico');
       const lbl = document.getElementById('theme-label');
       if (ico && lbl) {
@@ -3824,7 +3874,7 @@ button {
 
     function initTheme() {
       let saved = 'light';
-      try { saved = localStorage.getItem('haruka_theme') || 'light'; } catch (e) {}
+      try { saved = SafeStore.getItem('haruka_theme') || 'light'; } catch (e) {}
       applyTheme(saved);
     }
 
@@ -3937,7 +3987,7 @@ button {
 
       load() {
         try {
-          const raw = localStorage.getItem('haruka_voice_cfg');
+          const raw = SafeStore.getItem('haruka_voice_cfg');
           if (raw) {
             const parsed = JSON.parse(raw);
             this.config = {
@@ -3948,9 +3998,9 @@ button {
             };
           }
         } catch (e) {}
-        if (!VOICE_TONES[this.config.tone] || !localStorage.getItem('haruka_flirty_v1')) {
+        if (!VOICE_TONES[this.config.tone] || !SafeStore.getItem('haruka_flirty_v1')) {
           this.config.tone = 'flirty';
-          try { localStorage.setItem('haruka_flirty_v1', '1'); } catch (e) {}
+          try { SafeStore.setItem('haruka_flirty_v1', '1'); } catch (e) {}
         }
         if (this.config.provider === 'browser' || !VOICE_PROVIDERS[this.config.provider]) {
           this.config.provider = 'free';
@@ -3961,7 +4011,7 @@ button {
       },
 
       save() {
-        try { localStorage.setItem('haruka_voice_cfg', JSON.stringify(this.config)); } catch (e) {}
+        try { SafeStore.setItem('haruka_voice_cfg', JSON.stringify(this.config)); } catch (e) {}
         this.updateHeaderBadge();
       },
 
@@ -7682,7 +7732,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
 
     let completedSets = new Set();
     try {
-      const savedSets = localStorage.getItem('haruka_completed_sets');
+      const savedSets = SafeStore.getItem('haruka_completed_sets');
       if (savedSets) completedSets = new Set(JSON.parse(savedSets));
     } catch (e) {}
 
@@ -7693,7 +7743,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
     function markSetCompleted(mod, lvl, cat, setIdx) {
       if (setIdx < 0) return;
       completedSets.add(getSetKey(mod, lvl, cat, setIdx));
-      try { localStorage.setItem('haruka_completed_sets', JSON.stringify([...completedSets])); } catch (e) {}
+      try { SafeStore.setItem('haruka_completed_sets', JSON.stringify([...completedSets])); } catch (e) {}
     }
 
     // Honest mastery rule: require >= 80% of set answered AND >= 80% accuracy
@@ -7821,7 +7871,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       if (!TAB_ORDER.includes(tabName)) tabName = 'hiragana';
       HarukaVoice.stop();
       activeTab = tabName;
-      try { localStorage.setItem('haruka_active_tab', tabName); } catch (e) {}
+      try { SafeStore.setItem('haruka_active_tab', tabName); } catch (e) {}
       const idx = TAB_ORDER.indexOf(tabName);
       if (playSound && idx >= 0) SoundFX.playMainTab(idx);
 
@@ -11363,7 +11413,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         btn.textContent = 'Reset Progress';
         StudyProgress.resetAll();
         completedSets.clear();
-        try { localStorage.removeItem('haruka_completed_sets'); } catch (err) {}
+        try { SafeStore.removeItem('haruka_completed_sets'); } catch (err) {}
         renderKanaGrid('hira');
         renderKanaGrid('kata');
         renderKanji();
@@ -11951,22 +12001,22 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       renderStudyTargetMeter('vocab-target-meter', VOCAB_ITEMS, STUDY_TARGETS.vocabs, 'words');
 
       // Initial render & restore last active tab
-      initVoiceStudioUI();
-      initCanvas();
-      updateNavCounts();
-      renderKanaGrid('hira');
-      updateKanaInspector('hira');
-      renderKanaGrid('kata');
-      updateKanaInspector('kata');
-      renderKanji();
-      updateKanjiInspector();
-      renderGrammar();
-      refreshVocabDeck();
-      renderListening();
+      const safeRun = (label, fn) => {
+        try { fn(); } catch (err) { console.warn('[Haruka] ' + label + ' failed:', err); }
+      };
+      safeRun('updateNavCounts', updateNavCounts);
+      safeRun('initVoiceStudioUI', initVoiceStudioUI);
+      safeRun('initCanvas', initCanvas);
+      safeRun('renderKanaGrid(hira)', () => { renderKanaGrid('hira'); updateKanaInspector('hira'); });
+      safeRun('renderKanaGrid(kata)', () => { renderKanaGrid('kata'); updateKanaInspector('kata'); });
+      safeRun('renderKanji', () => { renderKanji(); updateKanjiInspector(); });
+      safeRun('renderGrammar', renderGrammar);
+      safeRun('refreshVocabDeck', refreshVocabDeck);
+      safeRun('renderListening', renderListening);
 
       let savedTab = 'hiragana';
       try {
-        const t = localStorage.getItem('haruka_active_tab');
+        const t = SafeStore.getItem('haruka_active_tab');
         if (t && TAB_ORDER.includes(t)) savedTab = t;
       } catch (e) {}
       switchTab(savedTab, false);
