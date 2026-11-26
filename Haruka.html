@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yuNMRHziYGqM24eN7I5FjLRd2RR9kxNs++UOFBaO0Vg='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
   <meta name="description" content="Haruka (春香) v6 — Progressive JLPT N5 to N4 Mastery Studio with Guided Study Path, Smart SRS, Hiragana, Katakana, 560 Kanji, 187 Grammar patterns, 1,874 Vocabulary flashcards, 20 Dokkai Reading passages, 40 Chōkai Listening scenarios, and Timed N4 Mock Exam." />
   <title>Haruka (春香) — JLPT N5–N4 Japanese Studio</title>
   <style>
@@ -4604,10 +4605,14 @@ button {
       <div id="voice-api-fields" class="field-group hidden">
         <label for="voice-api-key" class="field-label">API Key <span style="font-weight:500;text-transform:none;letter-spacing:0">(optional — saved only in your browser)</span></label>
         <div class="key-row">
-          <input id="voice-api-key" type="password" autocomplete="off" placeholder="Paste your API key here..." class="input-field" />
+          <input id="voice-api-key" type="password" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="Paste your API key here..." class="input-field" />
           <button id="voice-key-toggle" type="button" class="btn btn-secondary btn-sm" title="Show or hide key"><svg class="ico"><use href="#i-eye"/></svg></button>
           <button id="voice-key-clear" type="button" class="btn btn-secondary btn-sm">Clear</button>
         </div>
+        <label class="check-row" style="margin-top:6px;padding:7px 10px">
+          <span style="font-size:11.5px">Session-only security mode (keep API key in RAM only; wipe on tab close)</span>
+          <input id="voice-session-only-toggle" type="checkbox" checked />
+        </label>
       </div>
 
       <p id="voice-provider-note" class="field-hint" style="margin:-4px 0 4px"></p>
@@ -4676,6 +4681,15 @@ button {
       </div>
       <div id="progress-modules-list" class="prog-mod-list"></div>
 
+      <div class="prog-saved-row" style="padding:10px 12px;border-radius:12px;background:var(--surface-recessed);border:1px solid var(--border)">
+        <span style="font-size:12px;font-weight:700;color:var(--ink-secondary)">Safe Local Progress Backup (Zero Cloud / Zero Tracking)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="progress-export-btn" type="button" class="btn btn-secondary btn-sm"><svg class="ico"><use href="#i-download"/></svg><span>Export Backup (.json)</span></button>
+          <button id="progress-import-btn" type="button" class="btn btn-secondary btn-sm">Import Backup</button>
+          <input id="progress-import-file" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
       <div class="modal-foot">
         <button id="progress-reset-btn" type="button" class="btn btn-secondary btn-sm">Reset Progress</button>
         <button id="progress-done-btn" type="button" class="btn btn-primary" style="background:var(--aizome);box-shadow:0 3px 0 var(--aizome-deep)">Keep Studying</button>
@@ -4689,6 +4703,37 @@ button {
 
   <script>
     'use strict';
+
+    // =========================================================================
+    // 0A. RUNTIME CYBERSECURITY HARDENING (Anti-Clickjacking & Safe JSON Parser)
+    // =========================================================================
+    (function enforceFrameSafety() {
+      try {
+        if (window.self !== window.top) {
+          const ref = String(document.referrer || '');
+          const allowedFrame = /^https?:\/\/(localhost|127\.0\.0\.1|vonmad\.github\.io)([:/]|$)/i.test(ref);
+          if (!allowedFrame) {
+            document.documentElement.style.display = 'none';
+            try { window.top.location = window.self.location.href; } catch (e) {}
+          }
+        }
+      } catch (e) {
+        document.documentElement.style.display = 'none';
+      }
+    })();
+
+    // Prototype-pollution-proof & size-bounded JSON parser for local storage & backup imports
+    function safeJsonParse(raw, fallback = null, maxLen = 524288) {
+      try {
+        if (typeof raw !== 'string' || !raw || raw.length > maxLen) return fallback;
+        return JSON.parse(raw, (key, value) => {
+          if (key === '__proto__' || key === 'constructor' || key === 'prototype') return undefined;
+          return value;
+        });
+      } catch (e) {
+        return fallback;
+      }
+    }
 
     // =========================================================================
     // 0. SAFE STORAGE — browsers with blocked storage (Brave Shields, strict
@@ -4832,7 +4877,7 @@ button {
         try {
           const raw = SafeStore.getItem('haruka_progress_v1');
           if (raw) {
-            const p = JSON.parse(raw);
+            const p = safeJsonParse(raw); if (!p || typeof p !== 'object') return;
             this.xp = Number(p.xp) || 0;
             this.streak = Number(p.streak) || 0;
             this.bestStreak = Number(p.bestStreak) || 0;
@@ -5180,7 +5225,8 @@ button {
         elevenVoiceId: '',
         tone: 'flirty',
         speed: 1,
-        autoSpeak: false
+        autoSpeak: false,
+        sessionOnlyKeys: true
       },
       cache: new Map(),
       currentAudio: null,
@@ -5199,8 +5245,8 @@ button {
         try {
           const raw = SafeStore.getItem('haruka_voice_cfg');
           if (raw) {
-            const parsed = JSON.parse(raw);
-            this.config = {
+            const parsed = safeJsonParse(raw);
+            if (parsed && typeof parsed === 'object') this.config = {
               ...this.config,
               ...parsed,
               keys: { ...this.config.keys, ...(parsed.keys || {}) },
@@ -5221,7 +5267,15 @@ button {
       },
 
       save() {
-        try { SafeStore.setItem('haruka_voice_cfg', JSON.stringify(this.config)); } catch (e) {}
+        try {
+          const toStore = {
+            ...this.config,
+            keys: this.config.sessionOnlyKeys
+              ? { google: '', openai: '', azure: '', elevenlabs: '' }
+              : this.config.keys
+          };
+          SafeStore.setItem('haruka_voice_cfg', JSON.stringify(toStore));
+        } catch (e) {}
         this.updateHeaderBadge();
       },
 
@@ -5625,13 +5679,15 @@ button {
         }
 
         if (p === 'azure') {
-          const region = (this.config.azureRegion || 'japaneast').trim();
-          const voice = this.config.presets.azure || 'ja-JP-NanamiNeural';
+          const rawRegion = (this.config.azureRegion || 'japaneast').trim().toLowerCase();
+          const region = /^[a-z0-9]{2,28}$/.test(rawRegion) ? rawRegion : 'japaneast';
+          const rawVoice = String(this.config.presets.azure || 'ja-JP-NanamiNeural');
+          const voice = /^[A-Za-z0-9-]{4,48}$/.test(rawVoice) ? rawVoice : 'ja-JP-NanamiNeural';
           const ratePct = `${Math.round((speed - 1) * 100)}%`;
           const pitchPct = isFlirty ? '+5%' : '-2%';
-          const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&apos;').replace(/"/g, '&quot;');
           const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='ja-JP'><voice xml:lang='ja-JP' xml:gender='Female' name='${voice}'><mstts:express-as style='cheerful' styledegree='1.35'><prosody rate='${ratePct}' pitch='${pitchPct}'>${escaped}</prosody></mstts:express-as></voice></speak>`;
-          const res = await fetch(`https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
             method: 'POST',
             signal,
             headers: {
@@ -5648,7 +5704,8 @@ button {
         if (p === 'elevenlabs') {
           const customId = (this.config.elevenVoiceId || '').trim();
           const preset = this.config.presets.elevenlabs || 'EXAVITQu4vr4xnSDxMaL';
-          const voiceId = customId || (preset === 'custom' ? 'EXAVITQu4vr4xnSDxMaL' : preset);
+          const candidateId = customId || (preset === 'custom' ? 'EXAVITQu4vr4xnSDxMaL' : preset);
+          const voiceId = /^[A-Za-z0-9]{10,48}$/.test(candidateId) ? candidateId : 'EXAVITQu4vr4xnSDxMaL';
           const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
             method: 'POST',
             signal,
@@ -5762,6 +5819,7 @@ button {
       const apiFields = document.getElementById('voice-api-fields');
       const providerNote = document.getElementById('voice-provider-note');
       const autoToggle = document.getElementById('voice-autospeak-toggle');
+      const sessionKeyToggle = document.getElementById('voice-session-only-toggle');
 
       function syncModalFields() {
         const p = VOICE_PROVIDERS[HarukaVoice.config.provider] ? HarukaVoice.config.provider : 'free';
@@ -5830,6 +5888,7 @@ button {
           b.classList.toggle('is-active', Math.abs(parseFloat(b.dataset.speed) - HarukaVoice.config.speed) < 0.01);
         });
         if (autoToggle) autoToggle.checked = Boolean(HarukaVoice.config.autoSpeak);
+        if (sessionKeyToggle) sessionKeyToggle.checked = HarukaVoice.config.sessionOnlyKeys !== false;
       }
 
       if (typeof speechSynthesis !== 'undefined') {
@@ -5848,6 +5907,7 @@ button {
         if (presetSelect) HarukaVoice.config.presets[p] = presetSelect.value;
         if (meta && meta.extra && extraInput) HarukaVoice.config[meta.extra.field] = extraInput.value.trim();
         if (autoToggle) HarukaVoice.config.autoSpeak = autoToggle.checked;
+        if (sessionKeyToggle) HarukaVoice.config.sessionOnlyKeys = sessionKeyToggle.checked;
         HarukaVoice.save();
       }
 
@@ -8963,7 +9023,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
     let completedSets = new Set();
     try {
       const savedSets = SafeStore.getItem('haruka_completed_sets');
-      if (savedSets) completedSets = new Set(JSON.parse(savedSets));
+      const parsedSets = safeJsonParse(savedSets); if (Array.isArray(parsedSets)) completedSets = new Set(parsedSets.filter(x => typeof x === 'string' && x.length < 120));
     } catch (e) {}
 
     function getSetKey(mod, lvl, cat, setIdx) {
@@ -13183,7 +13243,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       try {
         const raw = SafeStore.getItem('haruka_exam_history_v1');
         if (raw) {
-          const parsed = JSON.parse(raw);
+          const parsed = safeJsonParse(raw);
           if (Array.isArray(parsed)) mockExamState.history = parsed.slice(0, 8);
         }
       } catch (e) {}
@@ -13816,7 +13876,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         try {
           const raw = SafeStore.getItem('haruka_srs_v1');
           if (!raw) return;
-          const parsed = JSON.parse(raw);
+          const parsed = safeJsonParse(raw);
           if (parsed && typeof parsed === 'object') {
             this.items = parsed.items && typeof parsed.items === 'object' ? parsed.items : {};
             this.totalReviewed = Number(parsed.totalReviewed) || 0;
@@ -14551,6 +14611,86 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         showToast('Study progress & saved bookmarks reset');
       });
 
+      // Safe Sanitized Progress Export / Import (.json) — never includes API keys
+      document.getElementById('progress-export-btn')?.addEventListener('click', () => {
+        SoundFX.playAction();
+        const payload = {
+          app: 'Haruka-JLPT-Studio',
+          schemaVersion: 6,
+          exportedAt: new Date().toISOString(),
+          progress: safeJsonParse(SafeStore.getItem('haruka_progress_v1'), {}),
+          completedSets: [...completedSets],
+          srs: { items: HarukaSRS.items, totalReviewed: HarukaSRS.totalReviewed },
+          examHistory: mockExamState.history.slice(0, 8)
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'haruka-progress-backup-' + getLocalDayKey() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('Exported safe progress backup (.json)!');
+      });
+
+      const importInput = document.getElementById('progress-import-file');
+      document.getElementById('progress-import-btn')?.addEventListener('click', () => {
+        SoundFX.playAction();
+        if (importInput) { importInput.value = ''; importInput.click(); }
+      });
+      importInput?.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.size > 262144) {
+          showToast('Backup file rejected: exceeds 256 KB safety limit.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const data = safeJsonParse(String(reader.result || ''), null, 262144);
+          if (!data || data.app !== 'Haruka-JLPT-Studio' || typeof data.progress !== 'object') {
+            showToast('Invalid or unrecognized Haruka backup file.');
+            return;
+          }
+          SafeStore.setItem('haruka_progress_v1', JSON.stringify(data.progress));
+          if (Array.isArray(data.completedSets)) {
+            const safeSets = data.completedSets.filter(s => typeof s === 'string' && s.length < 120).slice(0, 500);
+            completedSets = new Set(safeSets);
+            SafeStore.setItem('haruka_completed_sets', JSON.stringify(safeSets));
+          }
+          if (data.srs && typeof data.srs === 'object') {
+            SafeStore.setItem('haruka_srs_v1', JSON.stringify({
+              items: (data.srs.items && typeof data.srs.items === 'object') ? data.srs.items : {},
+              totalReviewed: Math.max(0, Number(data.srs.totalReviewed) || 0)
+            }));
+          }
+          if (Array.isArray(data.examHistory)) {
+            SafeStore.setItem('haruka_exam_history_v1', JSON.stringify(data.examHistory.slice(0, 8)));
+          }
+          StudyProgress.load();
+          HarukaSRS.load();
+          loadExamHistory();
+          StudyProgress.syncHeader(true);
+          HarukaSRS.syncUI();
+          renderRoadmap();
+          renderKanaGrid('hira');
+          renderKanaGrid('kata');
+          renderKanji();
+          renderGrammar();
+          refreshVocabDeck();
+          renderReading();
+          renderListening();
+          renderExamLobby();
+          updateNavCounts();
+          renderProgressModal();
+          SoundFX.playComplete();
+          showToast('Progress safely restored from backup!');
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
       document.getElementById('toggle-theme-btn')?.addEventListener('click', () => {
         const cur = document.documentElement.getAttribute('data-theme');
         const next = cur === 'dark' ? 'light' : 'dark';
@@ -14582,6 +14722,18 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         }
         ['#voice-modal-backdrop', '#progress-modal-backdrop'].forEach(sel => clone.querySelector(sel)?.classList.add('hidden'));
         clone.querySelector('#toast')?.classList.remove('is-open');
+        // Security scrub: strip any live input values, API keys, or session badges before serializing
+        clone.querySelectorAll('input, textarea').forEach(inp => {
+          if (inp.type === 'checkbox') {
+            if (inp.id === 'voice-session-only-toggle') inp.setAttribute('checked', '');
+            else inp.removeAttribute('checked');
+          } else {
+            inp.removeAttribute('value');
+            inp.value = '';
+          }
+          if (inp.id === 'voice-api-key') inp.setAttribute('type', 'password');
+        });
+        clone.querySelector('#voice-settings-btn')?.classList.remove('has-api');
         // Clear dynamically populated DOM containers so downloaded file stays compact & state-free
         [
           '#hira-grid', '#kata-grid', '#kanji-grid', '#kanji-category-pills', '#kanji-subset-bar',
