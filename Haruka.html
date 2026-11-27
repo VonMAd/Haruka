@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Bi9xTF4RwJ3Com9VVjWKsr7tA7CNHN+e8YUPsZlakFQ='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xRTK8QBby+p+egxwL92EY7YVgpO8Eeza5T/nK2WzcKM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
   <meta name="description" content="Haruka (春香) v6 — Progressive JLPT N5 to N4 Mastery Studio with Guided Study Path, Smart SRS, Hiragana, Katakana, 560 Kanji, 215 Grammar patterns, 1,874 Vocabulary flashcards, 60 Dokkai Reading passages, 90 Chōkai Listening scenarios, and 6-Mode Official JLPT Mock Exam Center." />
   <title>Haruka (春香) — JLPT N5–N4 Japanese Studio</title>
   <style>
@@ -3536,6 +3536,93 @@ button {
   }
 }
 
+/* Linked Sister Studio Switcher Button (Harin <-> Haruka) */
+.sister-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid #0F766E;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.sister-link-btn:hover {
+  background: rgba(15, 118, 110, 0.12);
+  border-color: #0B5852;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12);
+}
+.sister-link-btn:active {
+  transform: translateY(1px);
+}
+.sister-link-btn .sister-link-ico {
+  width: 14px;
+  height: 14px;
+  color: #0F766E;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .sister-link-btn {
+  border-color: #2DD4BF;
+}
+[data-theme="dark"] .sister-link-btn .sister-link-ico {
+  color: #2DD4BF;
+}
+.sister-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #0F766E;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.footer-sister-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #0F766E;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px dashed #0F766E;
+  padding-bottom: 1px;
+  transition: opacity 0.15s ease;
+}
+[data-theme="dark"] .footer-sister-link {
+  color: #2DD4BF;
+  border-bottom-color: #2DD4BF;
+}
+.footer-sister-link:hover {
+  opacity: 0.82;
+}
+.footer-sister-link .ico {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 520px) {
+  .sister-link-btn {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .sister-link-name {
+    display: none;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -3570,6 +3657,7 @@ button {
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M3 11V9a4 4 0 0 1 4-4h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/><path d="M7 22l-4-4 4-4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22.5V5.5Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" fill="none"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="2.1" fill="none"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.1" fill="none"/><path d="M12 7v5.2l3.4 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
   </svg>
 
 
@@ -3580,7 +3668,7 @@ button {
         <div class="hanko-seal" aria-hidden="true">春</div>
         <div>
           <h1 class="brand-title">Haruka <span class="brand-jp">春香</span></h1>
-          <p class="brand-sub"><span class="brand-tagline">JLPT N5 &amp; N4 Study Studio</span><span class="brand-dot" aria-hidden="true"> &bull; </span><span class="brand-credit">Created by Engr. Von Madjos</span></p>
+          <p class="brand-sub"><span class="brand-tagline">JLPT N5 &amp; N4 Study Studio</span><span class="brand-dot" aria-hidden="true"> &bull; </span><span class="brand-credit">Sister to Harin &bull; Created by Engr. Von Madjos</span></p>
         </div>
       </div>
 
@@ -3613,6 +3701,12 @@ button {
         <button id="toggle-sfx-btn" type="button" class="icon-btn" title="Toggle UI Sound Effects" aria-label="Toggle UI Sound Effects">
           <svg id="sfx-ico" class="ico"><use href="#i-vol-on"/></svg>
         </button>
+
+        <a id="sister-link-btn" class="sister-link-btn" href="https://vonmad.github.io/Harin/" rel="noopener noreferrer" title="Linked Sister Studio: Open Harin (하린 · 夏凜) — TOPIK I Korean Studio" aria-label="Switch to linked sister app Harin (Korean TOPIK I)">
+          <svg class="ico sister-link-ico" aria-hidden="true"><use href="#i-link"/></svg>
+          <span class="sister-seal" aria-hidden="true">린</span>
+          <span class="sister-link-name">Harin</span>
+        </a>
 
         <button id="download-html-btn" type="button" class="icon-btn" title="Download standalone Haruka.html file" aria-label="Download Haruka.html">
           <svg class="ico"><use href="#i-download"/></svg>
@@ -4852,7 +4946,7 @@ button {
   </div>
 
   <footer class="app-footer">
-    Haruka <span class="font-jp">春香</span> &bull; JLPT N5 &amp; N4 Study Studio &bull; Created by <strong>Engr. Von Madjos</strong>
+    Haruka <span class="font-jp">春香</span> &bull; JLPT N5 &amp; N4 Study Studio &bull; <a class="footer-sister-link" href="https://vonmad.github.io/Harin/" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span>Linked to Harin (하린 &middot; TOPIK I)</span></a> &bull; Created by <strong>Engr. Von Madjos</strong>
   </footer>
 
   <!-- Shared Calligraphy Writing Pad -->
@@ -17635,6 +17729,8 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         if (SoundFX.enabled) SoundFX.playToggle(true);
         showToast(SoundFX.enabled ? 'Sound effects ON' : 'Sound effects muted');
       });
+
+      document.getElementById('sister-link-btn')?.addEventListener('click', () => { SoundFX.playAction(); });
 
       document.getElementById('download-html-btn')?.addEventListener('click', () => {
         SoundFX.playAction();
