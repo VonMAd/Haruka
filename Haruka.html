@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jUspN7aqusLUjtCxa6L9sc/Zx6zrAp9IgyogTPiGmtI='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jc4ZMm1CGpBFBdB70ZlwvmuXVqcW+T1mQr78rsO6MIY='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
   <meta name="description" content="Haruka (春香) v6 — Progressive JLPT N5 to N4 Mastery Studio with Guided Study Path, Smart SRS, Hiragana, Katakana, 560 Kanji, 215 Grammar patterns, 1,874 Vocabulary flashcards, 60 Dokkai Reading passages, 90 Chōkai Listening scenarios, and 6-Mode Official JLPT Mock Exam Center." />
   <title>Haruka (春香) — JLPT N5–N4 Japanese Studio</title>
   <style>
@@ -1307,7 +1308,10 @@ button {
   color: var(--ink);
   transition: all 0.14s ease;
 }
-.gram-opt-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.gram-opt-btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+.gram-opt-btn:disabled { cursor: default; }
+.gram-opt-btn.is-correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+.gram-opt-btn.is-wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err-ink); }
 .gram-fb { font-size: 12px; font-weight: 700; min-height: 18px; }
 .gram-fb.ok { color: var(--ok-ink); }
 .gram-fb.err { color: var(--err-ink); }
@@ -3631,6 +3635,7 @@ button {
               <p id="srs-quiz-summary" class="insp-tip"></p>
             </div>
             <div class="complete-actions">
+              <button id="srs-quiz-continue" type="button" class="hidden btn btn-warn">Review Remaining Due</button>
               <button id="srs-quiz-exit" type="button" class="btn btn-primary">Back to Study Path</button>
             </div>
           </div>
@@ -4778,11 +4783,15 @@ button {
           const allowedFrame = /^https?:\/\/(localhost|127\.0\.0\.1|vonmad\.github\.io)([:/]|$)/i.test(ref);
           if (!allowedFrame) {
             document.documentElement.style.display = 'none';
+            try { document.documentElement.replaceChildren(); } catch (e) {}
             try { window.top.location = window.self.location.href; } catch (e) {}
           }
         }
       } catch (e) {
-        document.documentElement.style.display = 'none';
+        if (/^https?:\/\//i.test(String(document.referrer || ''))) {
+          document.documentElement.style.display = 'none';
+          try { document.documentElement.replaceChildren(); } catch (err) {}
+        }
       }
     })();
 
@@ -4797,6 +4806,16 @@ button {
       } catch (e) {
         return fallback;
       }
+    }
+
+    function clampInt(val, min, max, fallback = 0) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(n)));
+    }
+
+    function sanitizeShortText(val, maxLen = 80) {
+      return String(val ?? '').replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, maxLen);
     }
 
     // =========================================================================
@@ -5266,13 +5285,15 @@ button {
         }
       }
     };
+    Object.freeze(VOICE_PROVIDERS);
+    Object.values(VOICE_PROVIDERS).forEach(p => { Object.freeze(p); if (p.presets) Object.freeze(p.presets); });
 
-    const VOICE_TONES = {
-      flirty: { rateMul: 0.90, pitch: 1.07, volume: 0.92, label: 'Flirty & Sweet (お姉さん)' },
-      warm:   { rateMul: 0.92, pitch: 0.95, volume: 0.88, label: 'Warm & Smooth' },
-      soft:   { rateMul: 0.85, pitch: 0.91, volume: 0.84, label: 'Soft & Calm' },
-      crisp:  { rateMul: 1.00, pitch: 1.00, volume: 0.94, label: 'Crisp & Clear' }
-    };
+    const VOICE_TONES = Object.freeze({
+      flirty: Object.freeze({ rateMul: 0.90, pitch: 1.07, volume: 0.92, label: 'Flirty & Sweet (お姉さん)' }),
+      warm:   Object.freeze({ rateMul: 0.92, pitch: 0.95, volume: 0.88, label: 'Warm & Smooth' }),
+      soft:   Object.freeze({ rateMul: 0.85, pitch: 0.91, volume: 0.84, label: 'Soft & Calm' }),
+      crisp:  Object.freeze({ rateMul: 1.00, pitch: 1.00, volume: 0.94, label: 'Crisp & Clear' })
+    });
 
     const HarukaVoice = {
       config: {
@@ -5515,6 +5536,7 @@ button {
           if (mySeq !== this.speakSeq) { resolve(false); return; }
           const audio = new Audio();
           audio.preload = 'auto';
+          audio.referrerPolicy = 'no-referrer';
           audio.src = url;
           // Preserve vocal pitch cleanly so playbackRate never adds metallic rasp
           audio.preservesPitch = true;
@@ -5695,13 +5717,24 @@ button {
       async fetchProviderAudioBlob(text, signal) {
         const p = this.config.provider;
         const apiKey = (this.config.keys[p] || '').trim();
+        if (!/^[!-~]{8,256}$/.test(apiKey)) throw new Error('Invalid API key format');
         const tone = this.getToneProfile();
         const isFlirty = this.config.tone === 'flirty';
         const speed = Math.min(1.25, Math.max(0.75, (Number(this.config.speed) || 1) * tone.rateMul));
+        const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+        const safeFetchOpts = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error' };
+        const validateAudioBlob = async (res) => {
+          const blob = await res.blob();
+          if (!blob || blob.size === 0 || blob.size > MAX_AUDIO_BYTES) throw new Error('Audio payload rejected');
+          if (blob.type && !/^(audio\/|application\/octet-stream)/i.test(blob.type)) throw new Error('Unexpected media type');
+          return blob;
+        };
 
         if (p === 'google') {
-          const voiceName = this.config.presets.google || 'ja-JP-Neural2-B';
+          const rawVoice = String(this.config.presets.google || 'ja-JP-Neural2-B');
+          const voiceName = /^[A-Za-z0-9-]{4,48}$/.test(rawVoice) ? rawVoice : 'ja-JP-Neural2-B';
           const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`, {
+            ...safeFetchOpts,
             method: 'POST',
             signal,
             headers: { 'Content-Type': 'application/json' },
@@ -5713,6 +5746,9 @@ button {
           });
           if (!res.ok) throw new Error(`Google TTS HTTP ${res.status}`);
           const data = await res.json();
+          if (!data || typeof data.audioContent !== 'string' || data.audioContent.length > 14000000) {
+            throw new Error('Invalid Google TTS response');
+          }
           const bin = atob(data.audioContent);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -5720,8 +5756,10 @@ button {
         }
 
         if (p === 'openai') {
-          const voice = this.config.presets.openai || 'shimmer';
+          const rawVoice = String(this.config.presets.openai || 'shimmer');
+          const voice = /^[a-z]{2,24}$/.test(rawVoice) ? rawVoice : 'shimmer';
           const res = await fetch('https://api.openai.com/v1/audio/speech', {
+            ...safeFetchOpts,
             method: 'POST',
             signal,
             headers: {
@@ -5739,7 +5777,7 @@ button {
             })
           });
           if (!res.ok) throw new Error(`OpenAI TTS HTTP ${res.status}`);
-          return await res.blob();
+          return await validateAudioBlob(res);
         }
 
         if (p === 'azure') {
@@ -5752,6 +5790,7 @@ button {
           const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&apos;').replace(/"/g, '&quot;');
           const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='ja-JP'><voice xml:lang='ja-JP' xml:gender='Female' name='${voice}'><mstts:express-as style='cheerful' styledegree='1.35'><prosody rate='${ratePct}' pitch='${pitchPct}'>${escaped}</prosody></mstts:express-as></voice></speak>`;
           const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+            ...safeFetchOpts,
             method: 'POST',
             signal,
             headers: {
@@ -5762,7 +5801,7 @@ button {
             body: ssml
           });
           if (!res.ok) throw new Error(`Azure Speech HTTP ${res.status}`);
-          return await res.blob();
+          return await validateAudioBlob(res);
         }
 
         if (p === 'elevenlabs') {
@@ -5771,6 +5810,7 @@ button {
           const candidateId = customId || (preset === 'custom' ? 'EXAVITQu4vr4xnSDxMaL' : preset);
           const voiceId = /^[A-Za-z0-9]{10,48}$/.test(candidateId) ? candidateId : 'EXAVITQu4vr4xnSDxMaL';
           const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+            ...safeFetchOpts,
             method: 'POST',
             signal,
             headers: {
@@ -5787,7 +5827,7 @@ button {
             })
           });
           if (!res.ok) throw new Error(`ElevenLabs HTTP ${res.status}`);
-          return await res.blob();
+          return await validateAudioBlob(res);
         }
 
         return null;
@@ -5982,7 +6022,12 @@ button {
         backdrop?.classList.remove('hidden');
       };
       const closeModal = () => {
+        HarukaVoice.stop();
         persistCurrentInputs();
+        if (HarukaVoice.config.provider !== 'free' && !HarukaVoice.hasActiveApiKey()) {
+          HarukaVoice.config.provider = 'free';
+          HarukaVoice.save();
+        }
         backdrop?.classList.add('hidden');
       };
 
@@ -6012,6 +6057,7 @@ button {
       keyToggle?.addEventListener('click', () => {
         if (!keyInput) return;
         keyInput.type = keyInput.type === 'password' ? 'text' : 'password';
+        SoundFX.playToggle(keyInput.type === 'text');
       });
       keyClear?.addEventListener('click', () => {
         const p = HarukaVoice.config.provider;
@@ -9261,6 +9307,11 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
     function switchTab(tabName, playSound = true) {
       if (!TAB_ORDER.includes(tabName)) tabName = 'hiragana';
       HarukaVoice.stop();
+      if (activeTab === 'exam' && tabName !== 'exam' && typeof mockExamState !== 'undefined' && mockExamState.active && mockExamState.timed && !mockExamState.paused) {
+        mockExamState.paused = true;
+        const pBtn = document.getElementById('exam-pause-btn');
+        if (pBtn) pBtn.textContent = 'Resume';
+      }
       activeTab = tabName;
       try { SafeStore.setItem('haruka_active_tab', tabName); } catch (e) {}
       const idx = TAB_ORDER.indexOf(tabName);
@@ -9277,7 +9328,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       else if (tabName === 'hiragana') mountWritingPad('hira', selectedHira.char, 0);
       else if (tabName === 'katakana') mountWritingPad('kata', selectedKata.char, 0);
       else if (tabName === 'kanji') mountWritingPad('kanji', selectedKanji.char, selectedKanji.strokes);
-      else if (tabName === 'exam' && typeof renderExamLobby === 'function') renderExamLobby();
+      else if (tabName === 'exam' && typeof renderExamLobby === 'function') {
+        const resOpen = !document.getElementById('exam-result-view')?.classList.contains('hidden');
+        if (!mockExamState.active && !resOpen) renderExamLobby();
+      }
     }
 
     // =========================================================================
@@ -9617,7 +9671,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         return;
       }
       const cleaned = userRomaji.trim().toLowerCase();
-      if (!cleaned) return;
+      if (!cleaned) {
+        showToast('Type the Romaji reading or pick 1–4 first!');
+        return;
+      }
 
       st.locked = true;
       const current = st.queue[st.idx];
@@ -9987,7 +10044,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       const fb = document.getElementById('kanji-drill-fb');
       const onRes = matchKanjiReadingField(onInp?.value, k.on);
       const kunRes = matchKanjiReadingField(kunInp?.value, k.kun);
-      if ((onRes.required && onRes.empty) && (kunRes.required && kunRes.empty)) return;
+      if ((onRes.required && onRes.empty) && (kunRes.required && kunRes.empty)) {
+        showToast("Type an On'yomi or Kun'yomi reading first!");
+        return;
+      }
 
       if (onInp && onRes.required) {
         onInp.classList.toggle('is-ok', onRes.ok);
@@ -10536,21 +10596,30 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
 
         const optsWrap = card.querySelector('.gram-opts');
         const fbEl = card.querySelector('.gram-fb');
-        item.mcOptions.forEach(opt => {
+        shuffleArray(item.mcOptions).forEach(opt => {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'gram-opt-btn';
+          b.dataset.opt = opt;
           b.textContent = opt;
           b.addEventListener('click', () => {
-            if (opt === item.mcAnswer) {
+            const isRight = opt === item.mcAnswer;
+            StudyProgress.recordAnswer(isRight);
+            HarukaSRS.recordOutcome('grammar', item.pattern, isRight);
+            optsWrap.querySelectorAll('button').forEach(btn => {
+              btn.disabled = true;
+              if (btn.dataset.opt === item.mcAnswer) btn.classList.add('is-correct');
+            });
+            if (isRight) {
               SoundFX.playCorrect();
               awardXP(10, true);
-              fbEl.textContent = 'Correct! (' + item.mcAnswer + ')';
+              fbEl.textContent = '✓ Correct! (' + item.mcAnswer + ')';
               fbEl.className = 'gram-fb ok';
             } else {
               SoundFX.playWrong();
               resetStreak();
-              fbEl.textContent = 'Not quite — try again!';
+              b.classList.add('is-wrong');
+              fbEl.textContent = 'Answer: ' + item.mcAnswer + ' (' + item.pattern + ')';
               fbEl.className = 'gram-fb err';
             }
           });
@@ -10726,7 +10795,11 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
           hintTxt.classList.add('hidden');
         }
         const input = document.getElementById('gram-build-input');
-        if (input) input.value = '';
+        if (input) { input.value = ''; input.disabled = false; }
+        const clrBtn = document.getElementById('gram-build-clear');
+        if (clrBtn) clrBtn.disabled = false;
+        const chkBtn = document.getElementById('gram-build-check');
+        if (chkBtn) chkBtn.disabled = false;
         gramQuizState.bankTokens = shuffleArray(cur.buildTokens.map((text, idx) => ({ id: idx, text })));
         renderGrammarBuilderTokens(cur);
       }
@@ -10789,12 +10862,21 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       const typed = (document.getElementById('gram-build-input')?.value || '').trim();
       const built = gramQuizState.selectedTokens.map(t => t.text).join('');
       const candidate = typed || built;
-      if (!candidate) return;
+      if (!candidate) {
+        showToast('Tap word tiles or type a Japanese sentence first!');
+        return;
+      }
 
       // Properly strip whitespace (half- & full-width) and Japanese/Latin punctuation
       const normalize = s => s.replace(/[\s\u3000。、？！!?.・]/g, '');
       const isRight = normalize(candidate) === normalize(cur.buildAnswer);
       gramQuizState.locked = true;
+      const inputEl = document.getElementById('gram-build-input');
+      if (inputEl) inputEl.disabled = true;
+      const clrBtn = document.getElementById('gram-build-clear');
+      if (clrBtn) clrBtn.disabled = true;
+      const chkBtn = document.getElementById('gram-build-check');
+      if (chkBtn) chkBtn.disabled = true;
       StudyProgress.recordAnswer(isRight);
       const fb = document.getElementById('gram-quiz-feedback');
       if (isRight) {
@@ -11106,7 +11188,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       const fb = document.getElementById('vocab-tense-drill-fb');
       if (!inp || !fb) return;
       const raw = inp.value.trim();
-      if (!raw) return;
+      if (!raw) {
+        showToast('Type the conjugated form first!');
+        return;
+      }
 
       const targetObj = conj[vocabTenseDrillKey];
       const targetMeta = TENSE_DRILL_TARGETS.find(t => t.key === vocabTenseDrillKey) || TENSE_DRILL_TARGETS[0];
@@ -14299,7 +14384,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         wrap.innerHTML = '<div class="empty-state"><div>' + (readingCategory === 'SAVED' ? 'No saved passages yet. Star (★) any passage to build your reading review deck.' : 'No passages match this filter.') + '</div><button type="button" class="btn btn-secondary btn-sm" id="reading-empty-reset">Reset Filters</button></div>';
         document.getElementById('reading-empty-reset')?.addEventListener('click', () => {
           SoundFX.playAction();
-          readingFilter = 'ALL'; readingCategory = 'ALL'; readingSearch = '';
+          readingFilter = 'ALL'; readingCategory = 'ALL'; readingSearch = ''; readingSetIndex = 0;
           const inp = document.getElementById('reading-search'); if (inp) inp.value = '';
           updateSearchClearBtn('reading-search', 'reading-search-clear');
           renderReading();
@@ -14402,11 +14487,13 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       wrap.appendChild(frag);
     }
 
-    function launchReadingLesson(lvl = 'ALL', cat = 'ALL', startQuiz = false) {
+    function launchReadingLesson(lvl = 'ALL', cat = 'ALL', startQuiz = false, setIdx = 0) {
       readingFilter = lvl;
       readingCategory = cat;
       readingSearch = '';
+      readingSetIndex = setIdx;
       const inp = document.getElementById('reading-search'); if (inp) inp.value = '';
+      updateSearchClearBtn('reading-search', 'reading-search-clear');
       switchTab('reading', false);
       renderReading();
       if (startQuiz) startReadingQuiz();
@@ -14776,12 +14863,28 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       history: []
     };
 
+    Object.freeze(EXAM_PRESETS);
+    Object.values(EXAM_PRESETS).forEach(p => { Object.freeze(p); if (p.counts) Object.freeze(p.counts); });
+
+    function sanitizeExamHistoryList(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr.slice(0, 10).filter(h => h && typeof h === 'object').map(h => ({
+        title: sanitizeShortText(h.title, 70) || 'JLPT Mock',
+        date: sanitizeShortText(h.date, 24),
+        maxScore: [60, 120, 180].includes(Number(h.maxScore)) ? Number(h.maxScore) : 180,
+        langReadScore: clampInt(h.langReadScore, 0, 120, 0),
+        listenScore: clampInt(h.listenScore, 0, 60, 0),
+        totalScore: clampInt(h.totalScore, 0, 180, 0),
+        passed: Boolean(h.passed)
+      }));
+    }
+
     function loadExamHistory() {
       try {
         const raw = SafeStore.getItem('haruka_exam_history_v1');
         if (raw) {
           const parsed = safeJsonParse(raw);
-          if (Array.isArray(parsed)) mockExamState.history = parsed.slice(0, 10);
+          mockExamState.history = sanitizeExamHistoryList(parsed);
         }
       } catch (e) {}
     }
@@ -14973,12 +15076,16 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         } else {
           histCard.classList.remove('hidden');
           histList.innerHTML = mockExamState.history.map(h => {
-            const maxSc = h.maxScore || 180;
+            const maxSc = [60, 120, 180].includes(Number(h.maxScore)) ? Number(h.maxScore) : 180;
+            const lrSc = clampInt(h.langReadScore, 0, 120, 0);
+            const liSc = clampInt(h.listenScore, 0, 60, 0);
+            const tSc = clampInt(h.totalScore, 0, 180, 0);
+            const passed = Boolean(h.passed);
             return '<div class="exam-hist-row">' +
               '<div><span>' + escapeHtml(h.title) + '</span> <span style="color:var(--ink-muted);font-weight:600">(' + escapeHtml(h.date) + ')</span></div>' +
               '<div style="display:flex;align-items:center;gap:8px">' +
-                (maxSc === 180 ? '<span style="color:var(--ink-secondary)">言語・読解 ' + h.langReadScore + '/120 &bull; 聴解 ' + h.listenScore + '/60</span>' : '') +
-                '<span class="badge ' + (h.passed ? 'badge-n5' : 'badge-n4') + '">' + h.totalScore + ' / ' + maxSc + ' ' + (h.passed ? '合格' : '再挑戦') + '</span>' +
+                (maxSc === 180 ? '<span style="color:var(--ink-secondary)">言語・読解 ' + lrSc + '/120 &bull; 聴解 ' + liSc + '/60</span>' : '') +
+                '<span class="badge ' + (passed ? 'badge-n5' : 'badge-n4') + '">' + tSc + ' / ' + maxSc + ' ' + (passed ? '合格' : '再挑戦') + '</span>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -15380,22 +15487,32 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
           if (mod === 'kanji') {
             kanjiFilter = 'ALL'; kanjiCategory = 'SAVED'; kanjiSearch = ''; kanjiSetIndex = 0;
             const i = document.getElementById('kanji-search'); if (i) i.value = '';
+            updateSearchClearBtn('kanji-search', 'kanji-search-clear');
+            exitKanjiQuiz();
             switchTab('kanji', true); renderKanji();
           } else if (mod === 'grammar') {
             gramFilter = 'ALL'; gramCategory = 'SAVED'; gramSearch = ''; gramSetIndex = 0;
             const i = document.getElementById('gram-search'); if (i) i.value = '';
+            updateSearchClearBtn('gram-search', 'gram-search-clear');
+            exitGrammarQuiz();
             switchTab('grammar', true); renderGrammar();
           } else if (mod === 'vocabs') {
             vocabLevelFilter = 'ALL'; vocabCategory = 'SAVED'; vocabSearch = ''; vocabSetIndex = 0;
             const i = document.getElementById('vocab-search'); if (i) i.value = '';
+            updateSearchClearBtn('vocab-search', 'vocab-search-clear');
+            exitVocabQuiz();
             switchTab('vocabs', true); refreshVocabDeck();
           } else if (mod === 'reading') {
-            readingFilter = 'ALL'; readingCategory = 'SAVED'; readingSearch = '';
+            readingFilter = 'ALL'; readingCategory = 'SAVED'; readingSearch = ''; readingSetIndex = 0;
             const i = document.getElementById('reading-search'); if (i) i.value = '';
+            updateSearchClearBtn('reading-search', 'reading-search-clear');
+            exitReadingQuiz();
             switchTab('reading', true); renderReading();
           } else if (mod === 'listening') {
-            listenFilter = 'ALL'; listenCategory = 'SAVED'; listenSearch = '';
+            listenFilter = 'ALL'; listenCategory = 'SAVED'; listenSearch = ''; listenSetIndex = 0;
             const i = document.getElementById('listen-search'); if (i) i.value = '';
+            updateSearchClearBtn('listen-search', 'listen-search-clear');
+            exitListeningQuiz();
             switchTab('listening', true); renderListening();
           }
         });
@@ -15422,20 +15539,20 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
     // =========================================================================
     // 11C. SMART SPACED REPETITION ENGINE (HarukaSRS) & PROGRESSIVE ROADMAP
     // =========================================================================
-    const SRS_INTERVALS_MS = {
+    const SRS_INTERVALS_MS = Object.freeze({
       1: 5 * 60 * 1000,          // 5 mins (learning)
       2: 12 * 60 * 60 * 1000,    // 12 hours
       3: 3 * 24 * 60 * 60 * 1000,// 3 days
       4: 7 * 24 * 60 * 60 * 1000,// 7 days
       5: 21 * 24 * 60 * 60 * 1000// 21 days (Mastered)
-    };
-    const SRS_BOX_LABELS = {
+    });
+    const SRS_BOX_LABELS = Object.freeze({
       1: 'Box 1 • Learning (5m)',
       2: 'Box 2 • Short-Term (12h)',
       3: 'Box 3 • Consolidating (3d)',
       4: 'Box 4 • Strong Recall (7d)',
       5: 'Box 5 • Mastered (21d)'
-    };
+    });
 
     const HarukaSRS = {
       items: {}, // "mod:id" -> { b: 1..5, t: dueTimestampMs, l: lapses, r: reviews }
@@ -15688,8 +15805,13 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         if (hdrCnt) hdrCnt.textContent = st.due;
         if (hdrBtn) hdrBtn.classList.toggle('has-due', st.due > 0);
 
-        const rmBtnLbl = document.getElementById('roadmap-srs-btn-lbl');
-        if (rmBtnLbl) rmBtnLbl.textContent = 'SRS Review (' + st.due + ' Due)';
+        const rmBtn = document.getElementById('roadmap-srs-btn');
+        const inSrs = typeof srsQuizState !== 'undefined' && srsQuizState.active;
+        if (rmBtn) {
+          rmBtn.innerHTML = inSrs
+            ? '<svg class="ico"><use href="#i-grid"/></svg><span id="roadmap-srs-btn-lbl">Back to Study Path</span>'
+            : '<svg class="ico"><use href="#i-repeat"/></svg><span id="roadmap-srs-btn-lbl">SRS Review (' + st.due + ' Due)</span>';
+        }
         const rmDue = document.getElementById('rm-srs-due');
         const rmTot = document.getElementById('rm-srs-total');
         const rmMas = document.getElementById('rm-srs-mastered');
@@ -15729,6 +15851,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       document.getElementById('srs-quiz-view')?.classList.remove('hidden');
       document.getElementById('srs-quiz-active')?.classList.remove('hidden');
       document.getElementById('srs-quiz-complete')?.classList.add('hidden');
+      HarukaSRS.syncUI();
       renderSrsQuizQuestion();
     }
 
@@ -15754,6 +15877,12 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         sum.textContent = 'Reviewed ' + attempted + ' memory items with ' + pct + '% recall accuracy. Promoted items will return at longer intervals!';
       }
       HarukaSRS.syncUI();
+      const remDue = HarukaSRS.getStats().due;
+      const contBtn = document.getElementById('srs-quiz-continue');
+      if (contBtn) {
+        contBtn.classList.toggle('hidden', remDue === 0);
+        if (remDue > 0) contBtn.textContent = 'Review Remaining Due (' + remDue + ')';
+      }
       SoundFX.playComplete();
       if (srsQuizState.correct > 0) celebrateBurst();
     }
@@ -15950,6 +16079,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         kanjiSearch = '';
         kanjiSetIndex = lesson.setIdx || 0;
         const inp = document.getElementById('kanji-search'); if (inp) inp.value = '';
+        updateSearchClearBtn('kanji-search', 'kanji-search-clear');
         switchTab('kanji', false);
         renderKanji();
         if (startQuiz) startKanjiQuiz();
@@ -15960,6 +16090,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         gramSearch = '';
         gramSetIndex = lesson.setIdx || 0;
         const inp = document.getElementById('gram-search'); if (inp) inp.value = '';
+        updateSearchClearBtn('gram-search', 'gram-search-clear');
         switchTab('grammar', false);
         renderGrammar();
         if (startQuiz) startGrammarQuiz();
@@ -15970,18 +16101,21 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         vocabSearch = '';
         vocabSetIndex = lesson.setIdx || 0;
         const inp = document.getElementById('vocab-search'); if (inp) inp.value = '';
+        updateSearchClearBtn('vocab-search', 'vocab-search-clear');
         switchTab('vocabs', false);
         refreshVocabDeck();
         if (startQuiz) startVocabQuiz();
         else exitVocabQuiz();
       } else if (lesson.mod === 'reading') {
-        if (typeof launchReadingLesson === 'function') launchReadingLesson(lesson.filterLvl || 'ALL', lesson.cat || 'ALL', startQuiz);
+        if (typeof launchReadingLesson === 'function') launchReadingLesson(lesson.filterLvl || 'ALL', lesson.cat || 'ALL', startQuiz, lesson.setIdx || 0);
         else switchTab('reading', false);
       } else if (lesson.mod === 'listening') {
         listenFilter = lesson.filterLvl || 'ALL';
         listenCategory = lesson.cat || 'ALL';
         listenSearch = '';
-        const inp = document.getElementById('listen-search'); if (inp) inp.value = '';
+        listenSetIndex = lesson.setIdx || 0;
+        const inp = document.getElementById('listening-search') || document.getElementById('listen-search'); if (inp) inp.value = '';
+        updateSearchClearBtn('listen-search', 'listen-search-clear');
         switchTab('listening', false);
         renderListening();
         if (startQuiz) startListeningQuiz();
@@ -15989,6 +16123,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       } else if (lesson.mod === 'exam') {
         switchTab('exam', false);
         if (startQuiz && typeof startMockExam === 'function') startMockExam(lesson.preset || 'n4full');
+        else if (!mockExamState.active && typeof renderExamLobby === 'function') renderExamLobby();
       }
       showToast('Opened ' + lesson.num + ': ' + lesson.title);
     }
@@ -16158,6 +16293,17 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
     // =========================================================================
     // 12. APP INITIALIZATION & EVENT WIRING
     // =========================================================================
+    function exitAllActiveQuizzes() {
+      if (kanaQuizState.hira.active) exitKanaQuiz('hira');
+      if (kanaQuizState.kata.active) exitKanaQuiz('kata');
+      if (kanjiQuizState.active) exitKanjiQuiz();
+      if (gramQuizState.active) exitGrammarQuiz();
+      if (vocabQuizState.active) exitVocabQuiz();
+      if (readingQuizState.active) exitReadingQuiz();
+      if (listenQuizState.active) exitListeningQuiz();
+      if (srsQuizState.active) exitSrsReviewSession();
+    }
+
     function initApp() {
       StudyProgress.load();
       HarukaSRS.load();
@@ -16188,6 +16334,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         clearTimeout(resetConfirmTimer);
         resetConfirmPending = false;
         btn.textContent = 'Reset Progress';
+        exitAllActiveQuizzes();
         StudyProgress.resetAll();
         HarukaSRS.resetAll();
         mockExamState.history = [];
@@ -16205,6 +16352,9 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         renderListening();
         renderExamLobby();
         updateNavCounts();
+        if (activeTab === 'hiragana') mountWritingPad('hira', selectedHira.char, 0);
+        else if (activeTab === 'katakana') mountWritingPad('kata', selectedKata.char, 0);
+        else if (activeTab === 'kanji') mountWritingPad('kanji', selectedKanji.char, selectedKanji.strokes);
         renderProgressModal();
         SoundFX.playAction();
         showToast('Study progress & saved bookmarks reset');
@@ -16249,28 +16399,71 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         const reader = new FileReader();
         reader.onload = () => {
           const data = safeJsonParse(String(reader.result || ''), null, 262144);
-          if (!data || data.app !== 'Haruka-JLPT-Studio' || typeof data.progress !== 'object') {
+          if (!data || data.app !== 'Haruka-JLPT-Studio' || !data.progress || typeof data.progress !== 'object' || Array.isArray(data.progress)) {
             showToast('Invalid or unrecognized Haruka backup file.');
             return;
           }
-          SafeStore.setItem('haruka_progress_v1', JSON.stringify(data.progress));
+          // Strict allowlisted schema sanitization before writing to storage
+          const p = data.progress;
+          const cleanStrList = (arr) => Array.isArray(arr)
+            ? arr.filter(x => typeof x === 'string' && x.length > 0 && x.length <= 120).slice(0, 3000)
+            : [];
+          const safeDate = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? s : '';
+          const safeProgress = {
+            xp: clampInt(p.xp, 0, 10000000, 0),
+            streak: clampInt(p.streak, 0, 100000, 0),
+            bestStreak: clampInt(p.bestStreak, 0, 100000, 0),
+            answered: clampInt(p.answered, 0, 10000000, 0),
+            correct: clampInt(p.correct, 0, 10000000, 0),
+            dailyXp: clampInt(p.dailyXp, 0, 1000000, 0),
+            dailyGoal: [100, 150, 300].includes(Number(p.dailyGoal)) ? Number(p.dailyGoal) : 150,
+            dayStreak: clampInt(p.dayStreak, 0, 10000, 0),
+            lastStudyDate: safeDate(p.lastStudyDate),
+            goalCelebratedDate: safeDate(p.goalCelebratedDate),
+            bestExamScore: clampInt(p.bestExamScore, 0, 180, 0),
+            examsCompleted: clampInt(p.examsCompleted, 0, 100000, 0),
+            passedN5Exam: Boolean(p.passedN5Exam),
+            readingSolved: clampInt(p.readingSolved, 0, 100000, 0),
+            saved: {
+              kanji: cleanStrList(p.saved && p.saved.kanji),
+              grammar: cleanStrList(p.saved && p.saved.grammar),
+              vocabs: cleanStrList(p.saved && p.saved.vocabs),
+              reading: cleanStrList(p.saved && p.saved.reading),
+              listening: cleanStrList(p.saved && p.saved.listening)
+            }
+          };
+          SafeStore.setItem('haruka_progress_v1', JSON.stringify(safeProgress));
           if (Array.isArray(data.completedSets)) {
-            const safeSets = data.completedSets.filter(s => typeof s === 'string' && s.length < 120).slice(0, 500);
+            const safeSets = data.completedSets.filter(s => typeof s === 'string' && s.length > 0 && s.length <= 120).slice(0, 500);
             completedSets = new Set(safeSets);
             SafeStore.setItem('haruka_completed_sets', JSON.stringify(safeSets));
           }
           if (data.srs && typeof data.srs === 'object') {
+            const safeItems = {};
+            if (data.srs.items && typeof data.srs.items === 'object' && !Array.isArray(data.srs.items)) {
+              const entries = Object.entries(data.srs.items).slice(0, 3000);
+              for (const [k, v] of entries) {
+                if (!/^(kanji|grammar|vocabs|reading|listening|exam_special):.{1,120}$/.test(k) || !v || typeof v !== 'object') continue;
+                safeItems[k] = {
+                  b: clampInt(v.b, 1, 5, 1),
+                  t: clampInt(v.t, 0, 8640000000000000, Date.now()),
+                  l: clampInt(v.l, 0, 100000, 0),
+                  r: clampInt(v.r, 0, 100000, 0)
+                };
+              }
+            }
             SafeStore.setItem('haruka_srs_v1', JSON.stringify({
-              items: (data.srs.items && typeof data.srs.items === 'object') ? data.srs.items : {},
-              totalReviewed: Math.max(0, Number(data.srs.totalReviewed) || 0)
+              items: safeItems,
+              totalReviewed: clampInt(data.srs.totalReviewed, 0, 10000000, 0)
             }));
           }
           if (Array.isArray(data.examHistory)) {
-            SafeStore.setItem('haruka_exam_history_v1', JSON.stringify(data.examHistory.slice(0, 8)));
+            SafeStore.setItem('haruka_exam_history_v1', JSON.stringify(sanitizeExamHistoryList(data.examHistory)));
           }
           StudyProgress.load();
           HarukaSRS.load();
           loadExamHistory();
+          exitAllActiveQuizzes();
           StudyProgress.syncHeader(true);
           HarukaSRS.syncUI();
           renderRoadmap();
@@ -16283,6 +16476,9 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
           renderListening();
           renderExamLobby();
           updateNavCounts();
+          if (activeTab === 'hiragana') mountWritingPad('hira', selectedHira.char, 0);
+          else if (activeTab === 'katakana') mountWritingPad('kata', selectedKata.char, 0);
+          else if (activeTab === 'kanji') mountWritingPad('kanji', selectedKanji.char, selectedKanji.strokes);
           renderProgressModal();
           SoundFX.playComplete();
           showToast('Progress safely restored from backup!');
@@ -16319,7 +16515,13 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
           clonedPad.classList.add('hidden');
           clonedBody.appendChild(clonedPad);
         }
-        ['#voice-modal-backdrop', '#progress-modal-backdrop'].forEach(sel => clone.querySelector(sel)?.classList.add('hidden'));
+        ['#voice-modal-backdrop', '#progress-modal-backdrop',
+         '#srs-quiz-view', '#hira-quiz-view', '#kata-quiz-view', '#kanji-quiz-view',
+         '#gram-quiz-view', '#vocab-quiz-view', '#reading-quiz-view', '#listen-quiz-view',
+         '#exam-active-view', '#exam-result-view'].forEach(sel => clone.querySelector(sel)?.classList.add('hidden'));
+        ['#roadmap-main-view', '#hira-study-view', '#kata-study-view', '#kanji-study-view',
+         '#grammar-list', '#vocab-study-view', '#reading-study-view', '#listen-study-view',
+         '#exam-lobby-view'].forEach(sel => clone.querySelector(sel)?.classList.remove('hidden'));
         clone.querySelector('#toast')?.classList.remove('is-open');
         // Security scrub: strip any live input values, API keys, or session badges before serializing
         clone.querySelectorAll('input, textarea').forEach(inp => {
@@ -16546,6 +16748,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         document.getElementById('gram-build-hint-btn')?.classList.add('hidden');
       });
       document.getElementById('gram-build-clear')?.addEventListener('click', () => {
+        if (gramQuizState.locked) return;
         SoundFX.playAction();
         gramQuizState.selectedTokens = [];
         const input = document.getElementById('gram-build-input');
@@ -16682,6 +16885,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         if (inp) { inp.value = ''; inp.focus(); }
         updateSearchClearBtn('listen-search', 'listen-search-clear');
         listenSearch = '';
+        listenSetIndex = 0;
         renderListening();
         if (listenQuizState.active) startListeningQuiz();
       });
@@ -16717,9 +16921,16 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
           showToast('0 SRS reviews due right now — click "Add N4 Core Pack (+12)" or ★ Save items!');
         }
       };
-      document.getElementById('srs-header-btn')?.addEventListener('click', openOrStartSrs);
+      document.getElementById('srs-header-btn')?.addEventListener('click', () => {
+        if (srsQuizState.active) {
+          if (activeTab !== 'roadmap') switchTab('roadmap', true);
+          else { SoundFX.playToggle(false); exitSrsReviewSession(); }
+          return;
+        }
+        openOrStartSrs();
+      });
       document.getElementById('roadmap-srs-btn')?.addEventListener('click', () => {
-        if (srsQuizState.active) exitSrsReviewSession();
+        if (srsQuizState.active) { SoundFX.playToggle(false); exitSrsReviewSession(); }
         else openOrStartSrs();
       });
       document.getElementById('rm-launch-srs-btn')?.addEventListener('click', openOrStartSrs);
@@ -16731,6 +16942,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       });
       document.getElementById('roadmap-mock-cta')?.addEventListener('click', () => {
         switchTab('exam', true);
+        if (!mockExamState.active) renderExamLobby();
       });
       document.getElementById('rm-start-study-btn')?.addEventListener('click', () => {
         const sum = getCurriculumSummary();
@@ -16759,6 +16971,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         renderSrsQuizQuestion();
       });
       document.getElementById('srs-quiz-submit-all')?.addEventListener('click', finishSrsReviewSession);
+      document.getElementById('srs-quiz-continue')?.addEventListener('click', () => { SoundFX.playAction(); startSrsReviewSession(); });
       document.getElementById('srs-quiz-exit')?.addEventListener('click', () => { SoundFX.playToggle(false); exitSrsReviewSession(); });
 
       // Reading Comprehension (Dokkai) controls
@@ -16797,6 +17010,7 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         if (inp) { inp.value = ''; inp.focus(); }
         updateSearchClearBtn('reading-search', 'reading-search-clear');
         readingSearch = '';
+        readingSetIndex = 0;
         renderReading();
         if (readingQuizState.active) startReadingQuiz();
       });
@@ -16850,7 +17064,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
         renderMockExamQuestion();
       });
       document.getElementById('exam-quit-btn')?.addEventListener('click', finishMockExam);
-      document.getElementById('exam-drill-srs-btn')?.addEventListener('click', startSrsReviewSession);
+      document.getElementById('exam-drill-srs-btn')?.addEventListener('click', () => {
+        SoundFX.playAction();
+        startSrsReviewSession();
+      });
       document.getElementById('exam-retake-btn')?.addEventListener('click', () => {
         SoundFX.playAction();
         startMockExam(mockExamState.presetKey);
@@ -16932,7 +17149,10 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       document.getElementById('fc-prev')?.addEventListener('click', () => stepVocabCard(-1));
       document.getElementById('fc-next')?.addEventListener('click', () => stepVocabCard(1));
       document.getElementById('fc-shuffle')?.addEventListener('click', () => {
-        if (vocabDeck.length < 2) return;
+        if (vocabDeck.length < 2) {
+          showToast('Need at least 2 cards in deck to shuffle.');
+          return;
+        }
         SoundFX.playAction();
         vocabDeck = shuffleArray(vocabDeck);
         vocabIndex = 0;
