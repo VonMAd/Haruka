@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xRTK8QBby+p+egxwL92EY7YVgpO8Eeza5T/nK2WzcKM='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1kcHwHOmp2feMLnfdXS0Esxdc4Ty455pGEICOgmc/2A='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
   <meta name="description" content="Haruka (春香) v6 — Progressive JLPT N5 to N4 Mastery Studio with Guided Study Path, Smart SRS, Hiragana, Katakana, 560 Kanji, 215 Grammar patterns, 1,874 Vocabulary flashcards, 60 Dokkai Reading passages, 90 Chōkai Listening scenarios, and 6-Mode Official JLPT Mock Exam Center." />
   <title>Haruka (春香) — JLPT N5–N4 Japanese Studio</title>
   <style>
@@ -5029,10 +5029,10 @@ button {
       <div class="field-group">
         <label class="field-label">Speaking Speed</label>
         <div id="voice-speed-group" class="segmented">
-          <button type="button" class="seg-btn" data-speed="0.75">0.75&times; Slow</button>
-          <button type="button" class="seg-btn" data-speed="0.9">0.9&times; Clear</button>
+          <button type="button" class="seg-btn" data-speed="0.6">0.6&times; Very Slow</button>
+          <button type="button" class="seg-btn" data-speed="0.7">0.7&times; Slow</button>
+          <button type="button" class="seg-btn" data-speed="0.8">0.8&times; Learner</button>
           <button type="button" class="seg-btn" data-speed="1">1.0&times; Natural</button>
-          <button type="button" class="seg-btn" data-speed="1.15">1.15&times; Fast</button>
         </div>
       </div>
 
@@ -5703,7 +5703,7 @@ button {
         azureRegion: 'japaneast',
         elevenVoiceId: '',
         tone: 'flirty',
-        speed: 1,
+        speed: 0.8,
         autoSpeak: false,
         sessionOnlyKeys: true
       },
@@ -5737,6 +5737,12 @@ button {
           this.config.tone = 'flirty';
           try { SafeStore.setItem('haruka_flirty_v1', '1'); } catch (e) {}
         }
+        // One-time learner-pace migration: older saves defaulted to 1.0x, which is too fast for study
+        if (!SafeStore.getItem('haruka_learner_pace_v1')) {
+          if (!(Number(this.config.speed) < 0.85)) this.config.speed = 0.8;
+          try { SafeStore.setItem('haruka_learner_pace_v1', '1'); } catch (e) {}
+        }
+        { const sp = Number(this.config.speed); this.config.speed = (sp >= 0.5 && sp <= 1.5) ? sp : 0.8; }
         if (this.config.provider === 'browser' || !VOICE_PROVIDERS[this.config.provider]) {
           this.config.provider = 'free';
         } else if (this.config.provider !== 'free' && !(this.config.keys[this.config.provider] || '').trim()) {
@@ -5918,7 +5924,8 @@ button {
           if ((cur + p).length <= maxLen) cur += p;
           else {
             if (cur) chunks.push(cur);
-            cur = p.slice(0, maxLen);
+            cur = p;
+            while (cur.length > maxLen) { chunks.push(cur.slice(0, maxLen)); cur = cur.slice(maxLen); }
           }
         }
         if (cur) chunks.push(cur);
@@ -5936,7 +5943,7 @@ button {
           audio.preservesPitch = true;
           audio.mozPreservesPitch = true;
           audio.webkitPreservesPitch = true;
-          audio.playbackRate = Math.min(1.25, Math.max(0.75, Number(playbackRate) || 1));
+          audio.playbackRate = Math.min(1.25, Math.max(0.6, Number(playbackRate) || 1));
           audio.volume = 0.05;
           this.currentAudio = audio;
 
@@ -5987,17 +5994,24 @@ button {
 
       // Clean Zero-API-Key Native Tokyo Woman Audio (no raspy low-bitrate feeds, preserves pitch)
       async playFreeOnlineAudio(text, mySeq) {
-        const chunks = this.splitChunks(text, 140);
+        // Sentence-sized chunks + a short breath between them so learners can follow each sentence
+        const chunks = this.splitChunks(text, 80);
         const tone = this.getToneProfile();
-        const userSpeed = Number(this.config.speed) || 1;
-        const defaultRate = this.config.tone === 'flirty' ? 0.94 : (this.config.tone === 'soft' ? 0.92 : 1.0);
-        const rate = userSpeed === 1 ? defaultRate : Math.min(1.2, Math.max(0.78, userSpeed * tone.rateMul));
+        const userSpeed = Number(this.config.speed) || 0.8;
+        // Google ja TTS is already measured; apply only a light tone multiplier on top of the learner speed
+        const toneMul = this.config.tone === 'soft' ? 0.94 : (this.config.tone === 'flirty' ? 0.97 : 1.0);
+        const rate = Math.min(1.2, Math.max(0.6, userSpeed * toneMul));
+        const gapMs = Math.round(Math.min(700, Math.max(250, 380 / userSpeed)));
         const makeUrl = q => `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=ja&dt=t&q=${encodeURIComponent(q)}`;
 
-        for (const chunk of chunks) {
+        for (let i = 0; i < chunks.length; i++) {
           if (mySeq !== this.speakSeq) return false;
-          const ok = await this.playAudioUrl(makeUrl(chunk), rate, tone.volume, mySeq, 3200);
+          const ok = await this.playAudioUrl(makeUrl(chunks[i]), rate, tone.volume, mySeq, 3200);
           if (!ok) return false;
+          if (i + 1 < chunks.length) {
+            await new Promise(r => setTimeout(r, gapMs));
+            if (mySeq !== this.speakSeq) return false;
+          }
         }
         return true;
       },
@@ -6027,7 +6041,7 @@ button {
 
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = (voice && voice.lang) || 'ja-JP';
-          utter.rate = Math.min(1.3, Math.max(0.7, userSpeed * tone.rateMul));
+          utter.rate = Math.min(1.3, Math.max(0.6, userSpeed * tone.rateMul));
           // Flirty tone uses a sweet, alluring pitch lilt (1.05–1.07) while keeping neural formants silky
           utter.pitch = this.config.tone === 'flirty'
             ? (isNaturalNeural ? 1.05 : 1.07)
@@ -6114,7 +6128,7 @@ button {
         if (!/^[!-~]{8,256}$/.test(apiKey)) throw new Error('Invalid API key format');
         const tone = this.getToneProfile();
         const isFlirty = this.config.tone === 'flirty';
-        const speed = Math.min(1.25, Math.max(0.75, (Number(this.config.speed) || 1) * tone.rateMul));
+        const speed = Math.min(1.25, Math.max(0.6, (Number(this.config.speed) || 1) * tone.rateMul));
         const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
         const safeFetchOpts = { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error' };
         const validateAudioBlob = async (res) => {

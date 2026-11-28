@@ -6,7 +6,7 @@
 
 - **Zero Server / Zero Database / Zero Third-Party Scripts:** No backend server, no external JS/CSS CDNs, no npm supply-chain dependencies, no analytics, no ad trackers, and no cookies.
 - **Strict SHA-256 Content-Security-Policy (CSP):**
-  - `default-src 'none'` with an exact cryptographic script hash (`script-src 'sha256-xRTK8QBby+p+egxwL92EY7YVgpO8Eeza5T/nK2WzcKM='`) that blocks all injected inline scripts, `eval()`, `new Function()`, inline `on*=` attributes, and external script loads.
+  - `default-src 'none'` with an exact cryptographic script hash (`script-src 'sha256-1kcHwHOmp2feMLnfdXS0Esxdc4Ty455pGEICOgmc/2A='`) that blocks all injected inline scripts, `eval()`, `new Function()`, inline `on*=` attributes, and external script loads.
   - `object-src 'none'`, `child-src 'none'`, `frame-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `worker-src 'none'`, `manifest-src 'none'`, and `upgrade-insecure-requests`.
   - Network connections (`connect-src`) are locked strictly to the optional user-initiated Private GitHub Gist sync API (`https://api.github.com`) and the 4 optional TTS API hosts (`texttospeech.googleapis.com`, `api.openai.com`, `*.tts.speech.microsoft.com`, `api.elevenlabs.io`).
 - **Clickjacking & Framing Defense:** Runtime `enforceFrameSafety()` hides and clears the DOM if framed by any untrusted external origin.
@@ -26,9 +26,9 @@ You can cryptographically verify that your local `Haruka.html` or `index.html` m
 
 | File | SHA-256 |
 | --- | --- |
-| `Haruka.html` | `fb05c0251178071116d290e10d71f94a722b6b4b03e7126f1b1642125dbccfa1` |
-| `index.html` | `fb05c0251178071116d290e10d71f94a722b6b4b03e7126f1b1642125dbccfa1` |
-| Inline `<script>` CSP Digest | `sha256-xRTK8QBby+p+egxwL92EY7YVgpO8Eeza5T/nK2WzcKM=` |
+| `Haruka.html` | `a3e54eabd243e171f62b5553b7ccbaad36dd9c9c5224337b91dff3bbc01d0acb` |
+| `index.html` | `a3e54eabd243e171f62b5553b7ccbaad36dd9c9c5224337b91dff3bbc01d0acb` |
+| Inline `<script>` CSP Digest | `sha256-1kcHwHOmp2feMLnfdXS0Esxdc4Ty455pGEICOgmc/2A=` |
 
 **Windows (PowerShell):**
 ```powershell
