@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1kcHwHOmp2feMLnfdXS0Esxdc4Ty455pGEICOgmc/2A='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-22v/owTte7D/qdmYcyF/3brJm2ug/Fk3MY3YJfViGTU='; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://translate.googleapis.com; connect-src https://api.github.com https://texttospeech.googleapis.com https://api.openai.com https://*.tts.speech.microsoft.com https://api.elevenlabs.io; font-src 'self'; object-src 'none'; child-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; upgrade-insecure-requests" />
   <meta name="description" content="Haruka (春香) v6 — Progressive JLPT N5 to N4 Mastery Studio with Guided Study Path, Smart SRS, Hiragana, Katakana, 560 Kanji, 215 Grammar patterns, 1,874 Vocabulary flashcards, 60 Dokkai Reading passages, 90 Chōkai Listening scenarios, and 6-Mode Official JLPT Mock Exam Center." />
   <title>Haruka (春香) — JLPT N5–N4 Japanese Studio</title>
   <style>
@@ -3591,6 +3591,26 @@ button {
   line-height: 1;
   flex-shrink: 0;
 }
+.sister-link-btn.is-math {
+  border-color: #1E5AA8;
+}
+.sister-link-btn.is-math:hover {
+  background: rgba(30, 90, 168, 0.12);
+  border-color: #14407A;
+  box-shadow: 0 4px 12px rgba(30, 90, 168, 0.12);
+}
+.sister-link-btn.is-math .sister-link-ico {
+  color: #1E5AA8;
+}
+.sister-link-btn.is-math .sister-seal {
+  background: #1E5AA8;
+}
+[data-theme="dark"] .sister-link-btn.is-math {
+  border-color: #5EA8FF;
+}
+[data-theme="dark"] .sister-link-btn.is-math .sister-link-ico {
+  color: #5EA8FF;
+}
 .footer-sister-link {
   display: inline-flex;
   align-items: center;
@@ -3605,6 +3625,14 @@ button {
 [data-theme="dark"] .footer-sister-link {
   color: #2DD4BF;
   border-bottom-color: #2DD4BF;
+}
+.footer-sister-link.is-math {
+  color: #1E5AA8;
+  border-bottom-color: #1E5AA8;
+}
+[data-theme="dark"] .footer-sister-link.is-math {
+  color: #5EA8FF;
+  border-bottom-color: #5EA8FF;
 }
 .footer-sister-link:hover {
   opacity: 0.82;
@@ -3668,7 +3696,7 @@ button {
         <div class="hanko-seal" aria-hidden="true">春</div>
         <div>
           <h1 class="brand-title">Haruka <span class="brand-jp">春香</span></h1>
-          <p class="brand-sub"><span class="brand-tagline">JLPT N5 &amp; N4 Study Studio</span><span class="brand-dot" aria-hidden="true"> &bull; </span><span class="brand-credit">Sister to Harin &bull; Created by Engr. Von Madjos</span></p>
+          <p class="brand-sub"><span class="brand-tagline">JLPT N5 &amp; N4 Study Studio</span><span class="brand-dot" aria-hidden="true"> &bull; </span><span class="brand-credit">Sister to Harin &amp; Math &bull; Created by Engr. Von Madjos</span></p>
         </div>
       </div>
 
@@ -3706,6 +3734,12 @@ button {
           <svg class="ico sister-link-ico" aria-hidden="true"><use href="#i-link"/></svg>
           <span class="sister-seal" aria-hidden="true">린</span>
           <span class="sister-link-name">Harin</span>
+        </a>
+
+        <a id="sister-math-btn" class="sister-link-btn is-math" href="https://vonmad.github.io/mental-math/" rel="noopener noreferrer" title="Linked Sister Studio: Open Mental Math (±×÷) — Arithmetic Speed & Mastery Studio" aria-label="Switch to linked sister app Mental Math (Arithmetic Studio)">
+          <svg class="ico sister-link-ico" aria-hidden="true"><use href="#i-link"/></svg>
+          <span class="sister-seal" aria-hidden="true">&plusmn;</span>
+          <span class="sister-link-name">Math</span>
         </a>
 
         <button id="download-html-btn" type="button" class="icon-btn" title="Download standalone Haruka.html file" aria-label="Download Haruka.html">
@@ -4946,7 +4980,7 @@ button {
   </div>
 
   <footer class="app-footer">
-    Haruka <span class="font-jp">春香</span> &bull; JLPT N5 &amp; N4 Study Studio &bull; <a class="footer-sister-link" href="https://vonmad.github.io/Harin/" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span>Linked to Harin (하린 &middot; TOPIK I)</span></a> &bull; Created by <strong>Engr. Von Madjos</strong>
+    Haruka <span class="font-jp">春香</span> &bull; JLPT N5 &amp; N4 Study Studio &bull; <a class="footer-sister-link" href="https://vonmad.github.io/Harin/" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span>Linked to Harin (하린 &middot; TOPIK I)</span></a> &bull; <a class="footer-sister-link is-math" href="https://vonmad.github.io/mental-math/" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span>Linked to Mental Math (&plusmn;&times;&divide;)</span></a> &bull; Created by <strong>Engr. Von Madjos</strong>
   </footer>
 
   <!-- Shared Calligraphy Writing Pad -->
@@ -17745,6 +17779,8 @@ N4|katakana|ベル|べる|Beru|Bell / Doorbell|玄関のベルが鳴ったので
       });
 
       document.getElementById('sister-link-btn')?.addEventListener('click', () => { SoundFX.playAction(); });
+
+      document.getElementById('sister-math-btn')?.addEventListener('click', () => { SoundFX.playAction(); });
 
       document.getElementById('download-html-btn')?.addEventListener('click', () => {
         SoundFX.playAction();
